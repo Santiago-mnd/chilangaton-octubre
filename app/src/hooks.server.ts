@@ -8,7 +8,8 @@ const SECURITY_HEADERS: Record<string, string> = {
 	'X-Content-Type-Options': 'nosniff',
 	'X-Frame-Options': 'DENY',
 	'Referrer-Policy': 'strict-origin-when-cross-origin',
-	'Permissions-Policy': 'geolocation=(), camera=(), microphone=()'
+	'Permissions-Policy': 'geolocation=(), camera=(), microphone=()',
+	'Content-Security-Policy': "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'"
 };
 
 function ratingsUnavailable(method: string): Response {
