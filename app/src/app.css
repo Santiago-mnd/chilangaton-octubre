@@ -1,6 +1,6 @@
 @font-face {
 	font-family: 'Rubik';
-	src: url('/fonts/Rubik-VF.ttf') format('truetype');
+	src: url('./lib/assets/fonts/Rubik-VF.woff2') format('woff2');
 	font-weight: 300 900;
 	font-style: normal;
 	font-display: swap;

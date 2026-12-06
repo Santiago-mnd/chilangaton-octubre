@@ -1,5 +1,6 @@
 <script lang="ts">
 	import '../app.css';
+	import fontUrl from '#lib/assets/fonts/Rubik-VF.woff2?url';
 	import { onMount } from 'svelte';
 	import { onNavigate } from '$app/navigation';
 	import { page } from '$app/state';
@@ -30,6 +31,10 @@
 		});
 	});
 </script>
+
+<svelte:head>
+	<link rel="preload" href={fontUrl} as="font" type="font/woff2" crossorigin="anonymous" />
+</svelte:head>
 
 <a class="skip" href="#main">Saltar al contenido</a>
 <ConsentBanner />
