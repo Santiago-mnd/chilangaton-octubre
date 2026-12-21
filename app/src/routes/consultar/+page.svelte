@@ -470,6 +470,7 @@
 		}
 
 		.zones {
+			order: 5;
 			padding: 18px 16px 24px;
 		}
 	}

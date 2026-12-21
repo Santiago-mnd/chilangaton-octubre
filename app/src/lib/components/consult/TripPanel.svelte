@@ -285,5 +285,10 @@
 		.trip {
 			margin: 0 16px 16px;
 		}
+
+		.links {
+			flex-direction: column;
+			align-items: flex-start;
+		}
 	}
 </style>
