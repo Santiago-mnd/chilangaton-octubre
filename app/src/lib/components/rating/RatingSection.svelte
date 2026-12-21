@@ -17,23 +17,24 @@
 	let scores = $state<Partial<Record<CriterionKey, number>>>({});
 	let status = $state<'idle' | 'sending' | 'done'>('idle');
 	let errorMessage = $state('');
-	let loadFailed = $state(false);
+	let loadError = $state<'none' | 'network' | 'server'>('none');
 
 	const hasScore = $derived(Object.keys(scores).length > 0);
 	const formEnabled = $derived(consent.accepted && status !== 'sending');
+	const formShown = $derived(loadError !== 'server' || status === 'done');
 
 	async function loadRatings() {
 		try {
 			const response = await fetch(`/api/ratings?clinicId=${encodeURIComponent(clinicId)}`);
 			if (!response.ok) {
-				loadFailed = true;
+				loadError = 'server';
 				return;
 			}
 			const data = (await response.json()) as RatingsResponse;
 			summary = data.summary;
-			loadFailed = false;
+			loadError = 'none';
 		} catch {
-			loadFailed = true;
+			loadError = 'network';
 		}
 	}
 
@@ -84,9 +85,13 @@
 	</p>
 
 	<div class="summary">
-		{#if loadFailed}
+		{#if loadError !== 'none'}
 			<div class="load-error" role="alert">
-				<p>No pudimos cargar las calificaciones. Revisa tu conexión e inténtalo de nuevo.</p>
+				<p>
+					{loadError === 'server'
+						? 'Por una falla del sitio, ahora no podemos mostrar ni recibir calificaciones. Puedes seguir consultando la información de esta clínica.'
+						: 'No pudimos cargar las calificaciones. Revisa tu conexión e inténtalo de nuevo.'}
+				</p>
 				<Button variant="secondary" onclick={loadRatings}>Reintentar</Button>
 			</div>
 		{:else if summary.enough && summary.averages}
@@ -120,77 +125,79 @@
 		{/if}
 	</div>
 
-	<div class="form-block">
-		<h3>Califica tu experiencia</h3>
+	{#if formShown}
+		<div class="form-block">
+			<h3>Califica tu experiencia</h3>
 
-		{#if status === 'done'}
-			<div class="thanks" role="status">
-				<p><strong>Gracias por compartir tu experiencia.</strong></p>
-				<Button variant="secondary" onclick={() => (status = 'idle')}>Enviar otra calificación</Button>
-			</div>
-		{:else}
-			{#if consent.loaded && !consent.accepted}
-				<p class="notice">
-					Para calificar necesitas aceptar el aviso de privacidad. Léelo en
-					<a href="/privacidad">la página de privacidad</a>.
-				</p>
-			{/if}
-
-			<form onsubmit={submit} novalidate>
-				<fieldset class="criteria" disabled={!formEnabled}>
-					<legend class="visually-hidden">Calificación por criterio, de 1 a 5 estrellas</legend>
-					<p class="hint">Califica solo lo que quieras; necesitamos al menos un criterio.</p>
-					{#each CRITERIA as criterion (criterion.key)}
-						<fieldset class="criterion">
-							<legend>{criterion.label}</legend>
-							<div class="options">
-								<div class="radios">
-									{#each [1, 2, 3, 4, 5] as value (value)}
-										<input
-											type="radio"
-											class="visually-hidden"
-											id="{clinicId}-{criterion.key}-{value}"
-											name="{clinicId}-{criterion.key}"
-											{value}
-											checked={scores[criterion.key] === value}
-											onchange={() => (scores = { ...scores, [criterion.key]: value })}
-										/>
-										<label
-											for="{clinicId}-{criterion.key}-{value}"
-											class:on={(scores[criterion.key] ?? 0) >= value}
-										>
-											<Star fill={(scores[criterion.key] ?? 0) >= value ? 1 : 0} />
-											<span class="visually-hidden">
-												{value} {value === 1 ? 'estrella' : 'estrellas'} de 5
-											</span>
-										</label>
-									{/each}
-								</div>
-								{#if scores[criterion.key] !== undefined}
-									<button
-										type="button"
-										class="clear"
-										aria-label="Quitar la calificación de {criterion.label}"
-										onclick={() => clearScore(criterion.key)}
-									>
-										Quitar
-									</button>
-								{/if}
-							</div>
-						</fieldset>
-					{/each}
-				</fieldset>
-
-				{#if errorMessage}
-					<p class="error" role="alert">{errorMessage}</p>
+			{#if status === 'done'}
+				<div class="thanks" role="status">
+					<p><strong>Gracias por compartir tu experiencia.</strong></p>
+					<Button variant="secondary" onclick={() => (status = 'idle')}>Enviar otra calificación</Button>
+				</div>
+			{:else}
+				{#if consent.loaded && !consent.accepted}
+					<p class="notice">
+						Para calificar necesitas aceptar el aviso de privacidad. Léelo en
+						<a href="/privacidad">la página de privacidad</a>.
+					</p>
 				{/if}
 
-				<Button type="submit" disabled={!formEnabled || !hasScore}>
-					{status === 'sending' ? 'Enviando…' : 'Enviar calificación'}
-				</Button>
-			</form>
-		{/if}
-	</div>
+				<form onsubmit={submit} novalidate>
+					<fieldset class="criteria" disabled={!formEnabled}>
+						<legend class="visually-hidden">Calificación por criterio, de 1 a 5 estrellas</legend>
+						<p class="hint">Califica solo lo que quieras; necesitamos al menos un criterio.</p>
+						{#each CRITERIA as criterion (criterion.key)}
+							<fieldset class="criterion">
+								<legend>{criterion.label}</legend>
+								<div class="options">
+									<div class="radios">
+										{#each [1, 2, 3, 4, 5] as value (value)}
+											<input
+												type="radio"
+												class="visually-hidden"
+												id="{clinicId}-{criterion.key}-{value}"
+												name="{clinicId}-{criterion.key}"
+												{value}
+												checked={scores[criterion.key] === value}
+												onchange={() => (scores = { ...scores, [criterion.key]: value })}
+											/>
+											<label
+												for="{clinicId}-{criterion.key}-{value}"
+												class:on={(scores[criterion.key] ?? 0) >= value}
+											>
+												<Star fill={(scores[criterion.key] ?? 0) >= value ? 1 : 0} />
+												<span class="visually-hidden">
+													{value} {value === 1 ? 'estrella' : 'estrellas'} de 5
+												</span>
+											</label>
+										{/each}
+									</div>
+									{#if scores[criterion.key] !== undefined}
+										<button
+											type="button"
+											class="clear"
+											aria-label="Quitar la calificación de {criterion.label}"
+											onclick={() => clearScore(criterion.key)}
+										>
+											Quitar
+										</button>
+									{/if}
+								</div>
+							</fieldset>
+						{/each}
+					</fieldset>
+
+					{#if errorMessage}
+						<p class="error" role="alert">{errorMessage}</p>
+					{/if}
+
+					<Button type="submit" disabled={!formEnabled || !hasScore}>
+						{status === 'sending' ? 'Enviando…' : 'Enviar calificación'}
+					</Button>
+				</form>
+			{/if}
+		</div>
+	{/if}
 </section>
 
 <style>
